@@ -2,9 +2,13 @@
 
 <img src="assets/cabecalho.svg" width="100%" alt="Diego Ryan, Programador Júnior na Unimar">
 
+
+
 <img src="assets/agora.svg" width="100%" alt="O que estou fazendo agora">
 
 <img src="assets/projetos.svg" width="100%" alt="Projetos em destaque">
+
+
 
 
 
