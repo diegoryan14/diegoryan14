@@ -37,10 +37,12 @@
       "link": ""
     },
     {
-      "nome": "Chatbot",
-      "descricao": "Plataforma de chatbots personalizados com inteligência artificial.",
+      "nome": "Chatbot de PDFs",
+      "descricao": "Responde perguntas sobre documentos PDF em português, citando trechos e páginas. Espaço isolado por cliente.",
       "tecnologias": [
-        "IA"
+        "Ollama",
+        "IA local",
+        "PDF"
       ],
       "status": "em desenvolvimento",
       "link": ""
