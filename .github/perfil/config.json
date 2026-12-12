@@ -1,0 +1,52 @@
+{
+  "usuario_github": "diegoryan14",
+  "nome": "Diego Ryan",
+  "cargo": "Desenvolvedor Web Full Stack",
+  "local": "Brasil",
+  "formacao": "Análise e Desenvolvimento de Sistemas",
+  "foco": ["back-end", "front-end"],
+  "frase": "2 anos construindo sistemas web, do banco de dados à tela",
+
+  "agora": {
+    "construindo": "Arenly, app de reserva de quadras",
+    "estudando": "TypeScript e arquitetura de APIs",
+    "proximo": "lançar o sistema da ID Idiomas"
+  },
+
+  "projetos": [
+    {
+      "nome": "Arenly",
+      "descricao": "App para reservar quadras esportivas, com agenda de horários e gestão da arena.",
+      "tecnologias": ["TypeScript"],
+      "status": "em desenvolvimento",
+      "link": ""
+    },
+    {
+      "nome": "Banco de Horas",
+      "descricao": "Sistema para controlar o banco de horas de funcionários: registros, saldos e relatórios.",
+      "tecnologias": ["TypeScript"],
+      "status": "em desenvolvimento",
+      "link": ""
+    },
+    {
+      "nome": "HealthScore",
+      "descricao": "Back-end em Java de uma aplicação de saúde e bem-estar.",
+      "tecnologias": ["Java"],
+      "status": "concluído",
+      "link": "https://github.com/diegoryan14/backend_HealthScore"
+    }
+  ],
+
+  "stack": {
+    "back-end": ["Java", "Python", "Node.js"],
+    "front-end": ["TypeScript", "JavaScript", "Vue", "HTML / SCSS"],
+    "dados": ["Oracle", "SQL"],
+    "ferramentas": ["Git", "GitLab", "Syncfusion"]
+  },
+
+  "contato": {
+    "linkedin": "",
+    "email": "",
+    "portfolio": ""
+  }
+}
