@@ -42,9 +42,9 @@ C = {
     "vermelho": "#f87171",
     "laranja": "#fb923c",
 }
-ARCO = [C["vermelho"], C["laranja"], C["amarelo"], C["verde"], C["ciano"], C["azul"], C["magenta"], C["branco"]]
+ARCO = ["#164e63", "#155e75", "#0e7490", "#0891b2", "#06b6d4", "#22d3ee", "#67e8f9", "#cffafe"]
 CALOR = ["#161616", "#0e4f5c", "#0e7490", "#06b6d4", "#67e8f9"]
-GRADIENTE = ["#67e8f9", "#22d3ee", "#38bdf8", "#60a5fa", "#818cf8", "#a78bfa", "#c084fc"]
+GRADIENTE = ["#cffafe", "#a5f3fc", "#67e8f9", "#22d3ee", "#06b6d4", "#0891b2", "#0e7490"]
 
 LARG = 860
 CW = 0.602  # largura de um caractere (em) na DejaVu Sans Mono
@@ -113,8 +113,7 @@ def linha(x, y, partes, tam=14, extra=""):
 
 def comando(x, y, cmd, tam=14):
     """Linha de prompt: diego@unimar:~$ comando"""
-    return linha(x, y, [(PROMPT, C["verde"] + " b"), (":", C["branco"]), ("~", C["azul"] + " b"),
-                        ("$ ", C["branco"]), (cmd, C["branco"])], tam)
+    return linha(x, y, [(PROMPT, C["ciano"] + " b"), (":~$ ", C["cinza"]), (cmd, C["branco"])], tam)
 
 
 def janela(altura, corpo, titulo=None):
@@ -228,8 +227,8 @@ def cabecalho():
 # ---------- 2. agora ----------
 def agora():
     a = CFG["agora"]
-    itens = [("construindo", a.get("construindo"), C["verde"]), ("estudando", a.get("estudando"), C["amarelo"]),
-             ("próximo", a.get("proximo"), C["magenta"])]
+    itens = [("construindo", a.get("construindo"), C["ciano"]), ("estudando", a.get("estudando"), C["ciano"]),
+             ("próximo", a.get("proximo"), C["ciano"])]
     itens = [i for i in itens if i[1]]
     corpo = [comando(24, 62, "cat agora.txt")]
     for i, (k, v, cor) in enumerate(itens):
@@ -240,9 +239,9 @@ def agora():
 
 
 # ---------- 3. projetos ----------
-COR_STATUS = {"concluído": C["verde"], "em produção": C["verde"], "em desenvolvimento": C["amarelo"],
-              "em planejamento": C["magenta"]}
-COR_PROJETO = [C["ciano"], C["magenta"], C["amarelo"]]
+COR_STATUS = {"concluído": C["ciano"], "em produção": C["ciano"], "em desenvolvimento": C["cinza"],
+              "em planejamento": C["escuro"]}
+COR_PROJETO = [C["ciano"], C["ciano"], C["ciano"]]
 
 
 def projetos():
@@ -261,7 +260,7 @@ def projetos():
         corpo.append(linha(x + 18, topo + 30, [(p["nome"].lower().replace(" ", "-"), cor + " b"), ("/", C["cinza"])], 15))
         st = p.get("status", "")
         if st:
-            corpo.append(linha(x + 18, topo + 54, [("● ", COR_STATUS.get(st, C["amarelo"])), (st, C["cinza"])], 12))
+            corpo.append(linha(x + 18, topo + 54, [("● ", COR_STATUS.get(st, C["cinza"])), (st, C["cinza"])], 12))
         linhas = quebrar(p["descricao"], max_c)
         if len(linhas) > 4:
             linhas = linhas[:4]
@@ -273,7 +272,7 @@ def projetos():
             tw = (len(tec) + 2) * 12 * CW
             if tx + tw > x + w - 10:
                 break
-            corpo.append(linha(tx, ty + 14, [("[", C["escuro"]), (tec, cor), ("]", C["escuro"])], 12))
+            corpo.append(linha(tx, ty + 14, [("[", C["escuro"]), (tec, C["cinza"]), ("]", C["escuro"])], 12))
             tx += tw + 8
     altura = topo + h + 24
     salvar("projetos.svg", altura, janela(altura, "".join(corpo)),
@@ -285,7 +284,7 @@ def stack():
     grupos = list(CFG["stack"].items())
     n = len(grupos)
     col = (LARG - 48) / n
-    cores = [C["ciano"], C["verde"], C["amarelo"], C["magenta"], C["azul"]]
+    cores = [C["ciano"]]
     y0, passo = 96, 24
     maior = max(len(v) for _, v in grupos)
     corpo = [comando(24, 62, "cat stack.yml")]
@@ -358,8 +357,8 @@ def atividade():
         por_dia[d.weekday()] += c
     melhor = DIAS_SEMANA[por_dia.index(max(por_dia))] if total else "—"
 
-    metricas = [("contribuições", f"{total}", C["ciano"]), ("dias ativos", f"{ativos}", C["verde"]),
-                ("maior sequência", f"{maior} dias", C["amarelo"]), ("dia mais produtivo", melhor, C["magenta"])]
+    metricas = [("contribuições", f"{total}", C["ciano"]), ("dias ativos", f"{ativos}", C["ciano"]),
+                ("maior sequência", f"{maior} dias", C["ciano"]), ("dia mais produtivo", melhor, C["ciano"])]
     corpo = [comando(24, 62, 'git log --since="12 meses" --stat')]
     mw = (LARG - 48 - 3 * 12) / 4
     for i, (rot, val, cor) in enumerate(metricas):
