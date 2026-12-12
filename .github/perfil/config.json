@@ -1,51 +1,73 @@
 {
   "usuario_github": "diegoryan14",
   "nome": "Diego Ryan",
-  "cargo": "Desenvolvedor Web Full Stack",
-  "local": "Brasil",
-  "formacao": "Análise e Desenvolvimento de Sistemas",
-  "foco": ["back-end", "front-end"],
-  "frase": "2 anos construindo sistemas web, do banco de dados à tela",
-
+  "cargo": "Programador Júnior na Unimar",
+  "local": "Marília, SP",
+  "formacao": "Análise e Desenvolvimento de Sistemas, Unimar",
+  "foco": [
+    "web",
+    "back-end",
+    "IA"
+  ],
+  "frase": "construindo sistemas web e explorando IA",
   "agora": {
     "construindo": "Arenly, app de reserva de quadras",
-    "estudando": "TypeScript e arquitetura de APIs",
-    "proximo": "lançar o sistema da ID Idiomas"
+    "estudando": "IA aplicada a sistemas web",
+    "proximo": "novas funcionalidades do Arenly"
   },
-
   "projetos": [
     {
       "nome": "Arenly",
       "descricao": "App para reservar quadras esportivas, com agenda de horários e gestão da arena.",
-      "tecnologias": ["TypeScript"],
+      "tecnologias": [
+        "TypeScript"
+      ],
       "status": "em desenvolvimento",
       "link": ""
     },
     {
       "nome": "Banco de Horas",
       "descricao": "Sistema para controlar o banco de horas de funcionários: registros, saldos e relatórios.",
-      "tecnologias": ["TypeScript"],
+      "tecnologias": [
+        "TypeScript"
+      ],
       "status": "em desenvolvimento",
       "link": ""
     },
     {
-      "nome": "HealthScore",
-      "descricao": "Back-end em Java de uma aplicação de saúde e bem-estar.",
-      "tecnologias": ["Java"],
+      "nome": "Chatbot",
+      "descricao": "Chatbot de atendimento para alunos, respondendo dúvidas de forma automática.",
+      "tecnologias": [
+        "PHP"
+      ],
       "status": "concluído",
-      "link": "https://github.com/diegoryan14/backend_HealthScore"
+      "link": ""
     }
   ],
-
   "stack": {
-    "back-end": ["Java", "Python", "Node.js"],
-    "front-end": ["TypeScript", "JavaScript", "Vue", "HTML / SCSS"],
-    "dados": ["Oracle", "SQL"],
-    "ferramentas": ["Git", "GitLab", "Syncfusion"]
+    "back-end": [
+      "Java",
+      "Python",
+      "Node.js"
+    ],
+    "front-end": [
+      "TypeScript",
+      "JavaScript",
+      "Vue",
+      "HTML / SCSS"
+    ],
+    "dados": [
+      "Oracle",
+      "SQL"
+    ],
+    "ferramentas": [
+      "Git",
+      "GitLab",
+      "Syncfusion"
+    ]
   },
-
   "contato": {
-    "linkedin": "",
+    "linkedin": "https://www.linkedin.com/in/diego-moreira-421131333/",
     "email": "",
     "portfolio": ""
   }
