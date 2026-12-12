@@ -238,6 +238,19 @@ def agora():
            "O que estou fazendo agora: " + "; ".join(f"{k}: {v}" for k, v, _ in itens))
 
 
+# ---------- 2b. sobre ----------
+def sobre():
+    linhas = CFG.get("sobre", [])
+    if not linhas:
+        return False
+    corpo = [comando(24, 62, "cat sobre.txt")]
+    for i, l in enumerate(linhas):
+        corpo.append(t(24, 96 + i * 24, l, C["branco"]))
+    altura = 96 + len(linhas) * 24 + 8
+    salvar("sobre.svg", altura, janela(altura, "".join(corpo)), "Sobre mim: " + " ".join(linhas))
+    return True
+
+
 # ---------- 3. projetos ----------
 COR_STATUS = {"concluído": C["ciano"], "em produção": C["ciano"], "em desenvolvimento": C["cinza"],
               "em planejamento": C["escuro"]}
@@ -277,6 +290,23 @@ def projetos():
     altura = topo + h + 24
     salvar("projetos.svg", altura, janela(altura, "".join(corpo)),
            "Projetos: " + "; ".join(f"{p['nome']} — {p['descricao']}" for p in ps))
+
+
+# ---------- 3b. outros sistemas ----------
+def sistemas():
+    itens = CFG.get("sistemas", [])
+    if not itens:
+        return False
+    larg_nome = max(len(s["nome"]) for s in itens) + 3
+    corpo = [comando(24, 62, "ls -la ~/sistemas")]
+    for i, s in enumerate(itens):
+        nome = (s["nome"] + "/").ljust(larg_nome)
+        corpo.append(linha(24, 94 + i * 23, [("drwxr-xr-x  ", C["escuro"]), (nome, C["ciano"] + " b"),
+                                            (s["descricao"], C["branco"])], 13))
+    altura = 94 + len(itens) * 23 + 4
+    salvar("sistemas.svg", altura, janela(altura, "".join(corpo)),
+           "Outros sistemas: " + "; ".join(f"{s['nome']}: {s['descricao']}" for s in itens))
+    return True
 
 
 # ---------- 4. stack ----------
@@ -415,7 +445,7 @@ def botao(nome, rotulo, cor):
 
 
 # ---------- README ----------
-def readme():
+def readme(tem_sobre=False, tem_sistemas=False):
     ct = CFG["contato"]
     links = []
     if ct.get("linkedin"):
@@ -432,11 +462,15 @@ def readme():
 
 <img src="assets/cabecalho.svg" width="100%" alt="{escape(CFG['nome'])}, {escape(CFG['cargo'])}">
 
+{'<img src="assets/sobre.svg" width="100%" alt="Sobre mim">' if tem_sobre else ""}
+
 <img src="assets/agora.svg" width="100%" alt="O que estou fazendo agora">
 
 <img src="assets/projetos.svg" width="100%" alt="Projetos em destaque">
 
 {f"<sub>repositórios: {repos}</sub>" if repos else ""}
+
+{'<img src="assets/sistemas.svg" width="100%" alt="Outros sistemas">' if tem_sistemas else ""}
 
 <img src="assets/stack.svg" width="100%" alt="Minha stack">
 
@@ -455,9 +489,11 @@ def readme():
 if __name__ == "__main__":
     ASSETS.mkdir(exist_ok=True)
     cabecalho()
+    s1 = sobre()
     agora()
     projetos()
+    s2 = sistemas()
     stack()
     atividade()
-    readme()
+    readme(s1, s2)
     print("pronto: assets/ e README.md gerados")
