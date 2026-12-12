@@ -12,7 +12,7 @@
 
 <img src="assets/atividade.svg" width="100%" alt="Atividade no GitHub nos últimos 12 meses">
 
-<a href="https://www.linkedin.com/in/diego-moreira-421131333/"><img src="assets/botao-linkedin.svg" height="40" alt="LinkedIn"></a>
+
 
 <br><br>
 <sub>cartões gerados por <a href=".github/perfil">.github/perfil</a> · fonte DejaVu Sans Mono · a atividade atualiza todo dia</sub>
