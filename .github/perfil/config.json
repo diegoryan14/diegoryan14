@@ -5,22 +5,24 @@
   "local": "Marília, SP",
   "formacao": "Análise e Desenvolvimento de Sistemas, Unimar",
   "foco": [
-    "web",
+    "front-end",
     "back-end",
-    "IA"
+    "banco de dados"
   ],
-  "frase": "construindo sistemas web e explorando IA",
+  "frase": "3+ anos em sistemas corporativos e explorando IA",
   "agora": {
-    "construindo": "Arenly, app de reserva de quadras",
-    "estudando": "IA aplicada a sistemas web",
-    "proximo": "novas funcionalidades do Arenly"
+    "construindo": "Arenly, plataforma de reservas esportivas",
+    "estudando": "IA aplicada e Spring Boot para o Arenly",
+    "proximo": "API do Arenly com Spring Boot e PostgreSQL"
   },
   "projetos": [
     {
       "nome": "Arenly",
-      "descricao": "App para reservar quadras esportivas, com agenda de horários e gestão da arena.",
+      "descricao": "Plataforma de reservas esportivas, com fluxos de reserva e gestão de horários das quadras.",
       "tecnologias": [
-        "TypeScript"
+        "React",
+        "TypeScript",
+        "Tailwind"
       ],
       "status": "em desenvolvimento",
       "link": ""
@@ -36,34 +38,42 @@
     },
     {
       "nome": "Chatbot",
-      "descricao": "Chatbot de atendimento para alunos, respondendo dúvidas de forma automática.",
+      "descricao": "Plataforma de chatbots personalizados com inteligência artificial.",
       "tecnologias": [
-        "PHP"
+        "IA"
       ],
-      "status": "concluído",
+      "status": "em desenvolvimento",
       "link": ""
     }
   ],
   "stack": {
-    "back-end": [
-      "Java",
-      "Python",
-      "Node.js"
-    ],
     "front-end": [
+      "Vue.js",
+      "React",
+      "Angular",
       "TypeScript",
       "JavaScript",
-      "Vue",
-      "HTML / SCSS"
+      "Tailwind CSS"
+    ],
+    "back-end": [
+      "PHP",
+      "Java",
+      "APIs REST",
+      "Clicksign API"
     ],
     "dados": [
-      "Oracle",
-      "SQL"
+      "Oracle Database",
+      "MySQL",
+      "SQL avançado",
+      "Procedures SQL"
     ],
-    "ferramentas": [
+    "cloud e ferramentas": [
+      "AWS S3",
+      "Cloudflare",
+      "Vercel",
       "Git",
-      "GitLab",
-      "Syncfusion"
+      "GitHub",
+      "GitLab"
     ]
   },
   "contato": {
