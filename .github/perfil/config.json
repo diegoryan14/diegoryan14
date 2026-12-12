@@ -13,6 +13,11 @@
     "banco de dados"
   ],
   "frase": "3+ anos em sistemas corporativos e explorando IA",
+  "sobre": [
+    "Desenvolvedor Full Stack com 3+ anos em sistemas corporativos e acadêmicos.",
+    "Atuo de ponta a ponta: modelagem do banco, back-end, front-end e implantação em produção.",
+    "Construo sistemas novos e cuido da manutenção e evolução de aplicações existentes."
+  ],
   "agora": {
     "construindo": "Arenly, plataforma de reservas esportivas",
     "estudando": "IA aplicada e Spring Boot para o Arenly",
@@ -21,20 +26,11 @@
   "projetos": [
     {
       "nome": "Arenly",
-      "descricao": "Plataforma de reservas esportivas, com fluxos de reserva e gestão de horários das quadras.",
+      "descricao": "Reservas esportivas e gestão de arenas, com comunidades, times e campeonatos.",
       "tecnologias": [
         "React",
         "TypeScript",
         "Tailwind"
-      ],
-      "status": "em desenvolvimento",
-      "link": ""
-    },
-    {
-      "nome": "Banco de Horas",
-      "descricao": "Sistema para controlar o banco de horas de funcionários: registros, saldos e relatórios.",
-      "tecnologias": [
-        "TypeScript"
       ],
       "status": "em desenvolvimento",
       "link": ""
@@ -49,41 +45,93 @@
       ],
       "status": "em desenvolvimento",
       "link": ""
+    },
+    {
+      "nome": "MeuFinanceiro",
+      "descricao": "Gestão financeira pessoal: despesas, receitas, cartões e investimentos.",
+      "tecnologias": [],
+      "status": "",
+      "link": ""
     }
   ],
   "stack": {
-    "front-end": [
-      "Vue.js",
-      "React",
-      "Angular",
-      "TypeScript",
+    "linguagens": [
+      "Java",
       "JavaScript",
-      "Tailwind CSS"
+      "TypeScript",
+      "PHP",
+      "C#",
+      "Python",
+      "Kotlin",
+      "SQL / PL-SQL"
     ],
     "back-end": [
-      "PHP",
-      "Java",
-      "APIs REST",
-      "Clicksign API"
+      "Spring Boot",
+      ".NET",
+      "Node.js",
+      "NestJS",
+      "APIs REST"
     ],
-    "dados": [
-      "Oracle Database",
+    "front-end": [
+      "Angular",
+      "React",
+      "Vue.js",
+      "Next.js",
+      "Tailwind",
+      "Bootstrap",
+      "PrimeNG"
+    ],
+    "bancos": [
+      "Oracle",
+      "PostgreSQL",
       "MySQL",
-      "SQL avançado",
-      "Procedures SQL"
+      "MariaDB",
+      "MongoDB",
+      "CouchDB"
     ],
-    "cloud e ferramentas": [
-      "AWS S3",
-      "Cloudflare",
-      "Vercel",
+    "infra": [
+      "Docker",
       "Git",
       "GitHub",
-      "GitLab"
+      "GitLab",
+      "AWS S3",
+      "Cloudflare",
+      "Vercel"
     ]
   },
   "contato": {
     "linkedin": "",
     "email": "",
     "portfolio": ""
-  }
+  },
+  "sistemas": [
+    {
+      "nome": "banco-de-horas",
+      "descricao": "Controle e aprovação de horas de colaboradores"
+    },
+    {
+      "nome": "id-idiomas",
+      "descricao": "Plataforma de gestão para escola de idiomas"
+    },
+    {
+      "nome": "soja-cesb",
+      "descricao": "Visualização de dados agrícolas, meteorológicos e geográficos"
+    },
+    {
+      "nome": "healthfit",
+      "descricao": "Sistema voltado à saúde e ao bem-estar"
+    },
+    {
+      "nome": "atimob",
+      "descricao": "Inventário e gestão de bens patrimoniais"
+    },
+    {
+      "nome": "tce",
+      "descricao": "Termos de compromisso de estágio com assinatura digital"
+    },
+    {
+      "nome": "sistemas-academicos",
+      "descricao": "Contratos, chamadas, faltas, rodízios e relatórios"
+    }
+  ]
 }
