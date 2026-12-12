@@ -1,4 +1,4 @@
-"""Gera os cartões SVG e o README do perfil a partir de config.json.
+"""Gera os cartões SVG (estilo neofetch) e o README do perfil a partir de config.json.
 
 Uso:  python .github/perfil/gerar.py
 Se a variável GITHUB_TOKEN (ou PERFIL_TOKEN) existir, busca a atividade real
@@ -8,13 +8,13 @@ import base64
 import datetime as dt
 import io
 import json
+import logging
 import os
 import random
+import re
 import urllib.request
 from html import escape
 from pathlib import Path
-
-import logging
 
 from fontTools import subset
 from fontTools.ttLib import TTFont
@@ -25,30 +25,33 @@ ASSETS = RAIZ / "assets"
 logging.getLogger("fontTools").setLevel(logging.ERROR)
 CFG = json.loads((AQUI / "config.json").read_text(encoding="utf-8"))
 
-# ---------- paleta "azul meia-noite" ----------
+# ---------- paleta: fundo preto, letras coloridas ----------
 C = {
-    "fundo": "#0a1120",
-    "barra": "#0d1628",
-    "aba": "#0a1120",
-    "aba_off": "#0f1a30",
-    "borda": "#1c2b47",
-    "gutter": "#30456b",
-    "texto": "#dbe7ff",
-    "suave": "#6b7fa6",
-    "comentario": "#55698f",
-    "chave": "#4f8cff",
-    "prop": "#8ab4ff",
-    "string": "#7dd3fc",
-    "numero": "#a5b4fc",
-    "pont": "#8fa3c8",
-    "destaque": "#38bdf8",
-    "cartao": "#0e1930",
-    "status": "#1d4f99",
+    "fundo": "#000000",
+    "barra": "#111111",
+    "borda": "#262626",
+    "caixa": "#0a0a0a",
+    "branco": "#e5e5e5",
+    "cinza": "#737373",
+    "escuro": "#404040",
+    "ciano": "#22d3ee",
+    "azul": "#60a5fa",
+    "verde": "#4ade80",
+    "amarelo": "#facc15",
+    "magenta": "#e879f9",
+    "vermelho": "#f87171",
+    "laranja": "#fb923c",
 }
-CALOR = ["#121d35", "#14335f", "#1d4f99", "#3b7ddd", "#7cc0ff"]
+ARCO = [C["vermelho"], C["laranja"], C["amarelo"], C["verde"], C["ciano"], C["azul"], C["magenta"], C["branco"]]
+CALOR = ["#161616", "#0e4f5c", "#0e7490", "#06b6d4", "#67e8f9"]
+GRADIENTE = ["#67e8f9", "#22d3ee", "#38bdf8", "#60a5fa", "#818cf8", "#a78bfa", "#c084fc"]
 
 LARG = 860
 CW = 0.602  # largura de um caractere (em) na DejaVu Sans Mono
+USUARIO = CFG.get("usuario_terminal") or CFG["nome"].split()[0].lower()
+HOST = CFG.get("host", "dev")
+PROMPT = f"{USUARIO}@{HOST}"
+
 
 # ---------- fonte embutida (só os caracteres usados) ----------
 def _achar_fonte(nome):
@@ -58,10 +61,7 @@ def _achar_fonte(nome):
     raise FileNotFoundError(f"fonte {nome} não encontrada (instale fonts-dejavu-core)")
 
 
-_FONTES = {
-    "regular": _achar_fonte("DejaVuSansMono.ttf"),
-    "bold": _achar_fonte("DejaVuSansMono-Bold.ttf"),
-}
+_FONTES = {"regular": _achar_fonte("DejaVuSansMono.ttf"), "bold": _achar_fonte("DejaVuSansMono-Bold.ttf")}
 
 
 def _fonte_b64(arquivo, texto):
@@ -80,7 +80,6 @@ def _fonte_b64(arquivo, texto):
 
 
 def _estilo(conteudo_svg):
-    import re
     texto = re.sub(r"<[^>]+>", "", conteudo_svg)
     texto = (texto.replace("&lt;", "<").replace("&gt;", ">")
              .replace("&quot;", '"').replace("&#x27;", "'").replace("&amp;", "&"))
@@ -101,57 +100,41 @@ def t(x, y, txt, cor, tam=14, extra=""):
     return f'<text x="{x}" y="{y}" font-size="{tam}" fill="{cor}" {extra}>{escape(txt)}</text>'
 
 
-def linha(x, y, partes, tam=14):
-    """partes = [(texto, cor), ...] numa mesma linha monoespaçada."""
-    spans = "".join(f'<tspan fill="{c}">{escape(s)}</tspan>' for s, c in partes)
-    return f'<text x="{x}" y="{y}" font-size="{tam}" xml:space="preserve">{spans}</text>'
+def linha(x, y, partes, tam=14, extra=""):
+    """partes = [(texto, cor), ...] na mesma linha; cor pode vir com ' b' no fim para negrito."""
+    spans = []
+    for s, c in partes:
+        neg = c.endswith(" b")
+        cor = c[:-2] if neg else c
+        peso = ' font-weight="700"' if neg else ""
+        spans.append(f'<tspan fill="{cor}"{peso}>{escape(s)}</tspan>')
+    return f'<text x="{x}" y="{y}" font-size="{tam}" xml:space="preserve" {extra}>{"".join(spans)}</text>'
 
 
-def janela(altura, abas, ativa, corpo, rodape_esq, rodape_dir="UTF-8  LF", titulo=None):
-    """Moldura estilo editor: barra de título, abas, conteúdo e barra de status."""
-    u = CFG["usuario_github"]
-    titulo = titulo or f"{u} — perfil"
-    p = []
-    p.append(f'<rect x="0.5" y="0.5" width="{LARG-1}" height="{altura-1}" rx="12" fill="{C["fundo"]}" stroke="{C["borda"]}"/>')
-    # barra de título
-    p.append(f'<path d="M12.5 0.5 H{LARG-12.5} A12 12 0 0 1 {LARG-0.5} 12.5 V34 H0.5 V12.5 A12 12 0 0 1 12.5 0.5Z" fill="{C["barra"]}"/>')
-    for i, cor in enumerate(["#3b5b8f", "#2f4a78", "#26406a"]):
-        p.append(f'<circle cx="{22 + i*18}" cy="17" r="5.5" fill="{cor}"/>')
-    p.append(t(LARG/2, 22, titulo, C["suave"], 12, 'text-anchor="middle"'))
-    # abas
-    p.append(f'<rect x="0.5" y="34" width="{LARG-1}" height="34" fill="{C["aba_off"]}"/>')
-    x = 0.5
-    for nome in abas:
-        w = len(nome) * 12 * CW + 44
-        on = nome == ativa
-        p.append(f'<rect x="{x}" y="34" width="{w}" height="34" fill="{C["aba"] if on else C["aba_off"]}"/>')
-        if on:
-            p.append(f'<rect x="{x}" y="34" width="{w}" height="2" fill="{C["destaque"]}"/>')
-        p.append(f'<circle cx="{x+16}" cy="51" r="3.5" fill="{C["chave"] if on else C["gutter"]}"/>')
-        p.append(t(x + 26, 55, nome, C["texto"] if on else C["suave"], 12))
-        p.append(f'<rect x="{x+w}" y="34" width="1" height="34" fill="{C["borda"]}"/>')
-        x += w + 1
-    p.append(f'<rect x="0.5" y="67.5" width="{LARG-1}" height="1" fill="{C["borda"]}"/>')
+def comando(x, y, cmd, tam=14):
+    """Linha de prompt: diego@unimar:~$ comando"""
+    return linha(x, y, [(PROMPT, C["verde"] + " b"), (":", C["branco"]), ("~", C["azul"] + " b"),
+                        ("$ ", C["branco"]), (cmd, C["branco"])], tam)
+
+
+def janela(altura, corpo, titulo=None):
+    """Janela de terminal preta com os três botões coloridos."""
+    titulo = titulo or f"{PROMPT}: ~"
+    p = [f'<rect x="0.5" y="0.5" width="{LARG-1}" height="{altura-1}" rx="10" fill="{C["fundo"]}" stroke="{C["borda"]}"/>',
+         f'<path d="M10.5 0.5 H{LARG-10.5} A10 10 0 0 1 {LARG-0.5} 10.5 V32 H0.5 V10.5 A10 10 0 0 1 10.5 0.5Z" fill="{C["barra"]}"/>',
+         f'<rect x="0.5" y="31.5" width="{LARG-1}" height="1" fill="{C["borda"]}"/>']
+    for i, cor in enumerate(["#ff5f57", "#febc2e", "#28c840"]):
+        p.append(f'<circle cx="{20 + i*18}" cy="16" r="5.5" fill="{cor}"/>')
+    p.append(t(LARG / 2, 20.5, titulo, C["cinza"], 12, 'text-anchor="middle"'))
     p.append(corpo)
-    # barra de status
-    y = altura - 26
-    p.append(f'<path d="M0.5 {y} H{LARG-0.5} V{altura-12.5} A12 12 0 0 1 {LARG-12.5} {altura-0.5} H12.5 A12 12 0 0 1 0.5 {altura-12.5}Z" fill="{C["status"]}"/>')
-    p.append(t(16, y + 17, rodape_esq, "#dbe7ff", 11))
-    p.append(t(LARG - 16, y + 17, rodape_dir, "#b9cff5", 11, 'text-anchor="end"'))
     return "".join(p)
 
 
 def salvar(nome, altura, conteudo, descricao):
-    svg = (
-        f'<svg xmlns="http://www.w3.org/2000/svg" width="{LARG}" height="{altura}" '
-        f'viewBox="0 0 {LARG} {altura}" role="img" aria-label="{escape(descricao)}">'
-        f"<title>{escape(descricao)}</title>{_estilo(conteudo)}{conteudo}</svg>"
-    )
+    svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{LARG}" height="{altura}" '
+           f'viewBox="0 0 {LARG} {altura}" role="img" aria-label="{escape(descricao)}">'
+           f"<title>{escape(descricao)}</title>{_estilo(conteudo)}{conteudo}</svg>")
     (ASSETS / nome).write_text(svg, encoding="utf-8")
-
-
-def numeros_linha(qtd, y0, passo):
-    return "".join(t(38, y0 + i * passo, str(i + 1), C["gutter"], 13, 'text-anchor="end"') for i in range(qtd))
 
 
 def quebrar(texto, max_chars):
@@ -167,104 +150,133 @@ def quebrar(texto, max_chars):
     return linhas
 
 
-ABAS = ["sobre.ts", "agora.md", "projetos.json", "stack.yml", "atividade.log"]
+# ---------- letras em blocos (5x7) para a arte do neofetch ----------
+FONTE_BLOCOS = {
+    "A": ".###.|#...#|#...#|#####|#...#|#...#|#...#", "B": "####.|#...#|#...#|####.|#...#|#...#|####.",
+    "C": ".####|#....|#....|#....|#....|#....|.####", "D": "####.|#...#|#...#|#...#|#...#|#...#|####.",
+    "E": "#####|#....|#....|####.|#....|#....|#####", "F": "#####|#....|#....|####.|#....|#....|#....",
+    "G": ".####|#....|#....|#.###|#...#|#...#|.####", "H": "#...#|#...#|#...#|#####|#...#|#...#|#...#",
+    "I": "#####|..#..|..#..|..#..|..#..|..#..|#####", "J": "..###|...#.|...#.|...#.|...#.|#..#.|.##..",
+    "K": "#...#|#..#.|#.#..|##...|#.#..|#..#.|#...#", "L": "#....|#....|#....|#....|#....|#....|#####",
+    "M": "#...#|##.##|#.#.#|#.#.#|#...#|#...#|#...#", "N": "#...#|##..#|#.#.#|#..##|#...#|#...#|#...#",
+    "O": ".###.|#...#|#...#|#...#|#...#|#...#|.###.", "P": "####.|#...#|#...#|####.|#....|#....|#....",
+    "Q": ".###.|#...#|#...#|#...#|#.#.#|#..#.|.##.#", "R": "####.|#...#|#...#|####.|#.#..|#..#.|#...#",
+    "S": ".####|#....|#....|.###.|....#|....#|####.", "T": "#####|..#..|..#..|..#..|..#..|..#..|..#..",
+    "U": "#...#|#...#|#...#|#...#|#...#|#...#|.###.", "V": "#...#|#...#|#...#|#...#|#...#|.#.#.|..#..",
+    "W": "#...#|#...#|#...#|#.#.#|#.#.#|##.##|#...#", "X": "#...#|#...#|.#.#.|..#..|.#.#.|#...#|#...#",
+    "Y": "#...#|#...#|.#.#.|..#..|..#..|..#..|..#..", "Z": "#####|....#|...#.|..#..|.#...|#....|#####",
+}
 
 
-# ---------- 1. cabeçalho ----------
+def arte_pixels(texto, x0, y0, px=16, gap=2):
+    """Desenha as iniciais como pixel art (quadradinhos) com sombra e degradê."""
+    letras = [FONTE_BLOCOS.get(ch, FONTE_BLOCOS["X"]).split("|") for ch in texto.upper() if ch.isalpha()]
+    sombra, frente = [], []
+    for n, letra in enumerate(letras):
+        lx = x0 + n * (5 * px + px * 1.5)
+        for r, row in enumerate(letra):
+            for c, ch in enumerate(row):
+                if ch == "#":
+                    x, y = lx + c * px, y0 + r * px
+                    sombra.append(f'<rect x="{x+4}" y="{y+4}" width="{px-gap}" height="{px-gap}" fill="#1e293b"/>')
+                    frente.append(f'<rect x="{x}" y="{y}" width="{px-gap}" height="{px-gap}" rx="2" fill="{GRADIENTE[r]}"/>')
+    largura = len(letras) * 5 * px + (len(letras) - 1) * px * 1.5
+    return "".join(sombra + frente), largura
+
+
+# ---------- 1. cabeçalho (neofetch) ----------
 def cabecalho():
-    K, P, S, X = C["chave"], C["prop"], C["string"], C["pont"]
-    foco = ", ".join(f'"{f}"' for f in CFG["foco"])
-    codigo = [
-        [(f"// {CFG['frase']}", C["comentario"])],
-        [("const ", K), ("dev", C["texto"]), (" = {", X)],
-        [("  nome", P), (": ", X), (f'"{CFG["nome"]}"', S), (",", X)],
-        [("  cargo", P), (": ", X), (f'"{CFG["cargo"]}"', S), (",", X)],
-        [("  local", P), (": ", X), (f'"{CFG["local"]}"', S), (",", X)],
-        [("  formacao", P), (": ", X), (f'"{CFG["formacao"]}"', S), (",", X)],
-        [("  foco", P), (": [", X), (foco, S), ("],", X)],
-        [("}", X), (";", X)],
+    iniciais = "".join(p[0] for p in CFG["nome"].split()[:2])
+    corpo = [comando(24, 62, "neofetch")]
+    arte, _ = arte_pixels(iniciais, 44, 150, px=20)
+    corpo.append(arte)
+    # informações
+    x, y0, passo = 330, 96, 23
+    stack_curta = ", ".join(sum((v for v in CFG["stack"].values()), [])[:4])
+    infos = [
+        ("Nome", CFG["nome"]),
+        ("Cargo", CFG["cargo"]),
+        ("Local", CFG["local"]),
+        ("Formação", CFG["formacao"]),
+        ("Uptime", CFG.get("experiencia", "")),
+        ("Foco", ", ".join(CFG["foco"])),
+        ("Stack", stack_curta),
+        ("Projeto", CFG["agora"].get("construindo", "")),
     ]
-    y0, passo = 98, 25
-    corpo = [numeros_linha(len(codigo), y0, passo)]
-    for i, partes in enumerate(codigo):
-        corpo.append(linha(56, y0 + i * passo, partes))
-    # cursor piscando no fim
-    ult = sum(len(s) for s, _ in codigo[-1])
-    corpo.append(f'<rect class="pisca" x="{56 + ult*14*CW + 3}" y="{y0 + (len(codigo)-1)*passo - 13}" width="8" height="17" fill="{C["destaque"]}"/>')
-    # monograma
-    iniciais = "".join(p[0] for p in CFG["nome"].split()[:2]).upper()
-    cx, cy = LARG - 120, 175
-    corpo.append(f'<rect x="{cx-70}" y="{cy-70}" width="140" height="140" rx="20" fill="{C["cartao"]}" stroke="{C["chave"]}" stroke-width="1.5"/>')
-    corpo.append(f'<rect x="{cx-58}" y="{cy-58}" width="116" height="116" rx="14" fill="none" stroke="{C["borda"]}" stroke-dasharray="4 5"/>')
-    corpo.append(t(cx, cy + 18, iniciais, C["destaque"], 52, 'class="b" text-anchor="middle"'))
-    corpo.append(f'<circle cx="{cx+56}" cy="{cy+56}" r="7" fill="#22c55e" stroke="{C["fundo"]}" stroke-width="3"/>')
-    altura = 330
-    salvar("cabecalho.svg", altura,
-           janela(altura, ABAS, "sobre.ts", "".join(corpo),
-                  f"main   {CFG['usuario_github']}", "TypeScript  UTF-8  Ln 8, Col 3"),
+    infos = [(k, v) for k, v in infos if v]
+    corpo.append(linha(x, y0, [(USUARIO, C["ciano"] + " b"), ("@", C["branco"]), (HOST, C["ciano"] + " b")]))
+    corpo.append(t(x, y0 + passo, "-" * (len(PROMPT)), C["escuro"]))
+    max_v = int((LARG - x - 24) / (14 * CW)) - 11
+    for i, (k, v) in enumerate(infos):
+        if len(v) > max_v:
+            v = v[: max_v - 1] + "…"
+        corpo.append(linha(x, y0 + (i + 2) * passo, [(f"{k}: ", C["ciano"] + " b"), (v, C["branco"])]))
+    # quadradinhos coloridos
+    yq = y0 + (len(infos) + 2) * passo + 4
+    for i, cor in enumerate(ARCO):
+        corpo.append(f'<rect x="{x + i*30}" y="{yq}" width="26" height="14" fill="{cor}"/>')
+    # prompt final com cursor
+    yp = yq + 50
+    corpo.append(comando(24, yp, ""))
+    xc = 24 + (len(PROMPT) + 4) * 14 * CW
+    corpo.append(f'<rect class="pisca" x="{xc}" y="{yp - 13}" width="9" height="17" fill="{C["branco"]}"/>')
+    altura = yp + 26
+    salvar("cabecalho.svg", altura, janela(altura, "".join(corpo)),
            f"{CFG['nome']}, {CFG['cargo']} em {CFG['local']}")
 
 
 # ---------- 2. agora ----------
 def agora():
     a = CFG["agora"]
-    itens = [("construindo", a.get("construindo")), ("estudando", a.get("estudando")),
-             ("próximo passo", a.get("proximo"))]
-    itens = [(k, v) for k, v in itens if v]
-    y0, passo = 98, 28
-    corpo = [numeros_linha(len(itens) + 1, y0, passo)]
-    corpo.append(linha(56, y0, [("## ", C["chave"]), ("agora", C["texto"])], 15))
-    for i, (k, v) in enumerate(itens):
-        y = y0 + (i + 1) * passo
-        corpo.append(linha(56, y, [("▸ ", C["destaque"]), (f"{k:<15}", C["prop"]), (v, C["texto"])]))
-    altura = y0 + len(itens) * passo + 50
-    salvar("agora.svg", altura,
-           janela(altura, ABAS, "agora.md", "".join(corpo), f"main   {CFG['usuario_github']}", "Markdown  UTF-8"),
-           "O que estou fazendo agora: " + "; ".join(f"{k}: {v}" for k, v in itens))
+    itens = [("construindo", a.get("construindo"), C["verde"]), ("estudando", a.get("estudando"), C["amarelo"]),
+             ("próximo", a.get("proximo"), C["magenta"])]
+    itens = [i for i in itens if i[1]]
+    corpo = [comando(24, 62, "cat agora.txt")]
+    for i, (k, v, cor) in enumerate(itens):
+        corpo.append(linha(24, 96 + i * 26, [("› ", cor + " b"), (f"{k:<13}", cor + " b"), (v, C["branco"])]))
+    altura = 96 + len(itens) * 26 + 10
+    salvar("agora.svg", altura, janela(altura, "".join(corpo)),
+           "O que estou fazendo agora: " + "; ".join(f"{k}: {v}" for k, v, _ in itens))
 
 
 # ---------- 3. projetos ----------
-COR_STATUS = {"concluído": ("#0f3d2e", "#5eead4"), "em produção": ("#0f3d2e", "#5eead4"),
-              "em desenvolvimento": ("#13325e", "#7cc0ff"), "em planejamento": ("#2a2552", "#b4aaff")}
+COR_STATUS = {"concluído": C["verde"], "em produção": C["verde"], "em desenvolvimento": C["amarelo"],
+              "em planejamento": C["magenta"]}
+COR_PROJETO = [C["ciano"], C["magenta"], C["amarelo"]]
 
 
 def projetos():
     ps = CFG["projetos"][:3]
     n = len(ps)
-    gap, mx = 16, 28
+    gap, mx = 14, 24
     w = (LARG - 2 * mx - gap * (n - 1)) / n
-    topo, h = 112, 214
-    corpo = [linha(28, 96, [("// projetos em destaque", C["comentario"])])]
+    topo, h = 82, 214
+    corpo = [comando(24, 62, "ls ~/projetos")]
     max_c = int((w - 32) / (13 * CW))
     for i, p in enumerate(ps):
         x = mx + i * (w + gap)
-        corpo.append(f'<rect x="{x}" y="{topo}" width="{w}" height="{h}" rx="10" fill="{C["cartao"]}" stroke="{C["borda"]}"/>')
-        corpo.append(t(x + 16, topo + 32, p["nome"], C["prop"], 16, 'class="b"'))
-        bg, fg = COR_STATUS.get(p.get("status", ""), ("#13325e", "#7cc0ff"))
+        cor = COR_PROJETO[i % 3]
+        corpo.append(f'<rect x="{x}" y="{topo}" width="{w}" height="{h}" rx="6" fill="{C["caixa"]}" stroke="{C["borda"]}"/>')
+        corpo.append(f'<rect x="{x}" y="{topo}" width="3" height="{h}" fill="{cor}"/>')
+        corpo.append(linha(x + 18, topo + 30, [(p["nome"].lower().replace(" ", "-"), cor + " b"), ("/", C["cinza"])], 15))
         st = p.get("status", "")
         if st:
-            sw = len(st) * 11 * CW + 22
-            corpo.append(f'<rect x="{x+16}" y="{topo+44}" width="{sw}" height="20" rx="10" fill="{bg}"/>')
-            corpo.append(f'<circle cx="{x+26}" cy="{topo+54}" r="3" fill="{fg}"/>')
-            corpo.append(t(x + 34, topo + 58, st, fg, 11))
+            corpo.append(linha(x + 18, topo + 54, [("● ", COR_STATUS.get(st, C["amarelo"])), (st, C["cinza"])], 12))
         linhas = quebrar(p["descricao"], max_c)
         if len(linhas) > 4:
             linhas = linhas[:4]
             linhas[3] = linhas[3][: max_c - 1].rstrip() + "…"
         for j, l in enumerate(linhas):
-            corpo.append(t(x + 16, topo + 92 + j * 19, l, C["texto"], 13))
-        # tags
-        tx, ty = x + 16, topo + h - 40
+            corpo.append(t(x + 18, topo + 88 + j * 19, l, C["branco"], 13))
+        tx, ty = x + 18, topo + h - 38
         for tec in p.get("tecnologias", []):
-            tw = len(tec) * 11 * CW + 16
-            if tx + tw > x + w - 12:
+            tw = (len(tec) + 2) * 12 * CW
+            if tx + tw > x + w - 10:
                 break
-            corpo.append(f'<rect x="{tx}" y="{ty}" width="{tw}" height="22" rx="5" fill="none" stroke="{C["chave"]}" stroke-opacity="0.55"/>')
-            corpo.append(t(tx + 8, ty + 15, tec, C["string"], 11))
-            tx += tw + 6
-    altura = topo + h + 52
-    salvar("projetos.svg", altura,
-           janela(altura, ABAS, "projetos.json", "".join(corpo), f"main   {n} projetos", "JSON  UTF-8"),
+            corpo.append(linha(tx, ty + 14, [("[", C["escuro"]), (tec, cor), ("]", C["escuro"])], 12))
+            tx += tw + 8
+    altura = topo + h + 24
+    salvar("projetos.svg", altura, janela(altura, "".join(corpo)),
            "Projetos: " + "; ".join(f"{p['nome']} — {p['descricao']}" for p in ps))
 
 
@@ -272,19 +284,19 @@ def projetos():
 def stack():
     grupos = list(CFG["stack"].items())
     n = len(grupos)
-    mx = 56
-    col = (LARG - mx - 28) / n
-    y0, passo = 98, 24
+    col = (LARG - 48) / n
+    cores = [C["ciano"], C["verde"], C["amarelo"], C["magenta"], C["azul"]]
+    y0, passo = 96, 24
     maior = max(len(v) for _, v in grupos)
-    corpo = [numeros_linha(maior + 1, y0, passo)]
+    corpo = [comando(24, 62, "cat stack.yml")]
     for i, (g, itens) in enumerate(grupos):
-        x = mx + i * col
-        corpo.append(linha(x, y0, [(g, C["chave"]), (":", C["pont"])]))
+        x = 24 + i * col
+        cor = cores[i % len(cores)]
+        corpo.append(linha(x, y0, [(g, cor + " b"), (":", C["cinza"])]))
         for j, it in enumerate(itens):
-            corpo.append(linha(x, y0 + (j + 1) * passo, [("  - ", C["pont"]), (it, C["texto"])]))
-    altura = y0 + maior * passo + 52
-    salvar("stack.svg", altura,
-           janela(altura, ABAS, "stack.yml", "".join(corpo), f"main   {sum(len(v) for _, v in grupos)} tecnologias", "YAML  UTF-8"),
+            corpo.append(linha(x, y0 + (j + 1) * passo, [("  - ", C["escuro"]), (it, C["branco"])]))
+    altura = y0 + maior * passo + 26
+    salvar("stack.svg", altura, janela(altura, "".join(corpo)),
            "Stack: " + "; ".join(f"{g}: {', '.join(v)}" for g, v in grupos))
 
 
@@ -313,8 +325,7 @@ def exemplo_atividade():
     rnd = random.Random(7)
     hoje = dt.date.today()
     inicio = hoje - dt.timedelta(days=364 + (hoje.weekday() + 1) % 7)
-    dias = []
-    d = inicio
+    dias, d = [], inicio
     while d <= hoje:
         base = 0.35 if d.weekday() >= 5 else 0.75
         c = rnd.choice([0, 1, 2, 3, 5, 8]) if rnd.random() < base else 0
@@ -347,20 +358,18 @@ def atividade():
         por_dia[d.weekday()] += c
     melhor = DIAS_SEMANA[por_dia.index(max(por_dia))] if total else "—"
 
-    metricas = [("contribuições", f"{total}"), ("dias ativos", f"{ativos}"),
-                ("maior sequência", f"{maior} dias"), ("dia mais produtivo", melhor)]
-    corpo = [linha(28, 96, [("$ ", C["destaque"]), ("git log --since=\"12 meses\" --stat", C["texto"])])]
-    mw = (LARG - 56 - 3 * 12) / 4
-    for i, (rot, val) in enumerate(metricas):
-        x = 28 + i * (mw + 12)
-        corpo.append(f'<rect x="{x}" y="112" width="{mw}" height="70" rx="10" fill="{C["cartao"]}" stroke="{C["borda"]}"/>')
-        corpo.append(t(x + 16, 138, rot, C["suave"], 12))
-        corpo.append(t(x + 16, 168, val, C["destaque"], 22, 'class="b"'))
+    metricas = [("contribuições", f"{total}", C["ciano"]), ("dias ativos", f"{ativos}", C["verde"]),
+                ("maior sequência", f"{maior} dias", C["amarelo"]), ("dia mais produtivo", melhor, C["magenta"])]
+    corpo = [comando(24, 62, 'git log --since="12 meses" --stat')]
+    mw = (LARG - 48 - 3 * 12) / 4
+    for i, (rot, val, cor) in enumerate(metricas):
+        x = 24 + i * (mw + 12)
+        corpo.append(f'<rect x="{x}" y="80" width="{mw}" height="68" rx="6" fill="{C["caixa"]}" stroke="{C["borda"]}"/>')
+        corpo.append(t(x + 14, 104, rot, C["cinza"], 12))
+        corpo.append(t(x + 14, 134, val, cor, 22, 'class="b"'))
 
-    # mapa de calor
     cel, esp = 12, 3
-    semanas = []
-    atual = []
+    semanas, atual = [], []
     for d, c in dias:
         if atual and d.weekday() == 6:
             semanas.append(atual)
@@ -369,41 +378,38 @@ def atividade():
     semanas.append(atual)
     semanas = semanas[-53:]
     x0 = (LARG - len(semanas) * (cel + esp) + esp) / 2
-    y0 = 226
+    y0 = 192
     mx = max((c for _, c in dias), default=1) or 1
     ultimo_mes = None
     for i, sem in enumerate(semanas):
         m = sem[0][0].month
         if m != ultimo_mes and i < len(semanas) - 2:
-            corpo.append(t(x0 + i * (cel + esp), y0 - 8, MESES[m - 1], C["suave"], 10))
+            corpo.append(t(x0 + i * (cel + esp), y0 - 8, MESES[m - 1], C["cinza"], 10))
             ultimo_mes = m
         for d, c in sem:
-            lin = (d.weekday() + 1) % 7  # domingo em cima
+            lin = (d.weekday() + 1) % 7
             nivel = 0 if c == 0 else min(4, 1 + int(3 * c / mx + 0.5))
-            corpo.append(f'<rect x="{x0 + i*(cel+esp):.1f}" y="{y0 + lin*(cel+esp)}" width="{cel}" height="{cel}" rx="2.5" fill="{CALOR[nivel]}"/>')
+            corpo.append(f'<rect x="{x0 + i*(cel+esp):.1f}" y="{y0 + lin*(cel+esp)}" width="{cel}" height="{cel}" rx="2" fill="{CALOR[nivel]}"/>')
     yl = y0 + 7 * (cel + esp) + 14
-    lx = LARG - 28 - 5 * (cel + esp) - 40
-    corpo.append(t(lx - 8, yl + 10, "menos", C["suave"], 10, 'text-anchor="end"'))
+    lx = LARG - 24 - 5 * (cel + esp) - 40
+    corpo.append(t(lx - 8, yl + 10, "menos", C["cinza"], 10, 'text-anchor="end"'))
     for k in range(5):
-        corpo.append(f'<rect x="{lx + k*(cel+esp)}" y="{yl}" width="{cel}" height="{cel}" rx="2.5" fill="{CALOR[k]}"/>')
-    corpo.append(t(lx + 5 * (cel + esp) + 4, yl + 10, "mais", C["suave"], 10))
+        corpo.append(f'<rect x="{lx + k*(cel+esp)}" y="{yl}" width="{cel}" height="{cel}" rx="2" fill="{CALOR[k]}"/>')
+    corpo.append(t(lx + 5 * (cel + esp) + 4, yl + 10, "mais", C["cinza"], 10))
     hoje = dt.date.today().strftime("%d/%m/%Y")
-    nota = "dados de exemplo (rode no GitHub Actions)" if exemplo else f"atualizado em {hoje}"
-    corpo.append(t(28, yl + 10, nota, C["comentario"], 11))
-    altura = yl + 56
-    salvar("atividade.svg", altura,
-           janela(altura, ABAS, "atividade.log", "".join(corpo), f"main   {CFG['usuario_github']}", "Log  UTF-8"),
+    nota = "# dados de exemplo (rode no GitHub Actions)" if exemplo else f"# atualizado em {hoje}"
+    corpo.append(t(24, yl + 10, nota, C["cinza"], 11))
+    altura = yl + 34
+    salvar("atividade.svg", altura, janela(altura, "".join(corpo)),
            f"Atividade nos últimos 12 meses: {total} contribuições, {ativos} dias ativos, maior sequência de {maior} dias")
 
 
 # ---------- 6. botões de contato ----------
-def botao(nome, rotulo):
-    w = int(len(rotulo) * 13 * CW + 58)
+def botao(nome, rotulo, cor):
+    w = int((len(rotulo) + 6) * 13 * CW + 28)
     h = 40
-    c = (f'<rect x="0.5" y="0.5" width="{w-1}" height="{h-1}" rx="9" fill="{C["fundo"]}" stroke="{C["chave"]}"/>'
-         + t(16, 25, ">", C["destaque"], 13, 'class="b"')
-         + t(30, 25, rotulo, C["texto"], 13)
-         + t(w - 14, 25, "↗", C["destaque"], 13, 'text-anchor="end"'))
+    c = (f'<rect x="0.5" y="0.5" width="{w-1}" height="{h-1}" rx="8" fill="{C["fundo"]}" stroke="{C["borda"]}"/>'
+         + linha(14, 25, [("$ ", C["verde"] + " b"), ("open ", C["cinza"]), (rotulo, cor + " b")], 13))
     svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" role="img" aria-label="{rotulo}">'
            f"<title>{rotulo}</title>{_estilo(c)}{c}</svg>")
     (ASSETS / f"botao-{nome}.svg").write_text(svg, encoding="utf-8")
@@ -414,13 +420,13 @@ def readme():
     ct = CFG["contato"]
     links = []
     if ct.get("linkedin"):
-        botao("linkedin", "linkedin")
+        botao("linkedin", "linkedin", C["azul"])
         links.append(f'<a href="{ct["linkedin"]}"><img src="assets/botao-linkedin.svg" height="40" alt="LinkedIn"></a>')
     if ct.get("email"):
-        botao("email", "email")
+        botao("email", "email", C["magenta"])
         links.append(f'<a href="mailto:{ct["email"]}"><img src="assets/botao-email.svg" height="40" alt="E-mail"></a>')
     if ct.get("portfolio"):
-        botao("portfolio", "portfólio")
+        botao("portfolio", "portfólio", C["amarelo"])
         links.append(f'<a href="{ct["portfolio"]}"><img src="assets/botao-portfolio.svg" height="40" alt="Portfólio"></a>')
     repos = " · ".join(f'<a href="{p["link"]}">{escape(p["nome"])}</a>' for p in CFG["projetos"][:3] if p.get("link"))
     md = f"""<div align="center">
