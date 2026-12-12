@@ -1,9 +1,12 @@
 {
   "usuario_github": "diegoryan14",
+  "usuario_terminal": "diego",
+  "host": "unimar",
   "nome": "Diego Ryan",
   "cargo": "Programador Júnior na Unimar",
   "local": "Marília, SP",
-  "formacao": "Análise e Desenvolvimento de Sistemas, Unimar",
+  "formacao": "ADS · Unimar",
+  "experiencia": "3+ anos de desenvolvimento",
   "foco": [
     "front-end",
     "back-end",
