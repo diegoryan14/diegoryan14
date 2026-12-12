@@ -2,7 +2,7 @@
 
 <img src="assets/cabecalho.svg" width="100%" alt="Diego Ryan, Programador Júnior na Unimar">
 
-
+<img src="assets/sobre.svg" width="100%" alt="Sobre mim">
 
 <img src="assets/agora.svg" width="100%" alt="O que estou fazendo agora">
 
@@ -10,7 +10,7 @@
 
 
 
-
+<img src="assets/sistemas.svg" width="100%" alt="Outros sistemas">
 
 <img src="assets/stack.svg" width="100%" alt="Minha stack">
 
